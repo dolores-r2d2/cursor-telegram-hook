@@ -9,11 +9,14 @@ Sends a formatted summary to Telegram via a BotFather bot and polls for a reply.
 Reads the active bot from bots.json (resolves by CWD, falls back to first enabled bot).
 
 Usage:
-  uv run send_and_wait.py --config config.json --summary "What happened"
+  uv run send_and_wait.py --summary "What happened"
+  uv run send_and_wait.py --config /path/to/config.json --summary "What happened"
+
+If --config is omitted, defaults to config.json next to this script (works globally).
 
 Exit codes:
   0 — reply found (text printed to stdout)
-  1 — timeout, no reply
+  1 — disabled, timeout, or no bot configured
   2 — stop word received (prints "STOP" to stdout)
 """
 
@@ -157,11 +160,23 @@ def run(config_path: str, summary: str) -> int:
     return 1
 
 
+_DEFAULT_CONFIG = Path(__file__).parent / "config.json"
+
+
 def main():
     parser = argparse.ArgumentParser(description="Send Telegram summary and wait for reply")
-    parser.add_argument("--config", required=True, help="Path to config.json")
+    parser.add_argument("--config", default=str(_DEFAULT_CONFIG), help="Path to config.json (default: next to this script)")
     parser.add_argument("--summary", required=True, help="Summary text to send")
     args = parser.parse_args()
+
+    if not Path(args.config).exists():
+        print(f"ERROR: config.json not found at {args.config}. Run setup.py first.", file=sys.stderr)
+        sys.exit(1)
+
+    cfg_check = json.load(open(args.config))
+    if not cfg_check.get("enabled", False):
+        sys.exit(1)
+
     sys.exit(run(args.config, args.summary))
 
 

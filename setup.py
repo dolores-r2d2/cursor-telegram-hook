@@ -375,6 +375,17 @@ def main():
             cfg = load_config()
             print(json.dumps(cfg, indent=2))
             return
+        if cmd == "lang":
+            lang_val = sys.argv[2] if len(sys.argv) > 2 else None
+            if lang_val not in ("en", "he"):
+                print("  Usage: setup.py lang en|he")
+                return
+            cfg = load_config()
+            cfg["language"] = lang_val
+            save_config(cfg)
+            label = "English" if lang_val == "en" else "Hebrew"
+            print(f"  Telegram summary language set to {label}")
+            return
         if cmd == "help":
             print("\n  Usage:")
             print("    python setup.py                    Full setup wizard")
@@ -383,6 +394,7 @@ def main():
             print("    python setup.py off                Disable hook")
             print("    python setup.py toggle             Toggle on/off")
             print("    python setup.py status             Show config")
+            print("    python setup.py lang en|he         Set summary language")
             print("    python setup.py help               This message")
             return
 

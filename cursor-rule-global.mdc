@@ -1,0 +1,16 @@
+---
+description: Telegram hook (global — absolute paths)
+alwaysApply: true
+---
+After every response, run:
+  `uv run /Users/michaelto/projects/cursor-telegram-hook/send_and_wait.py --summary "<2-sentence summary of what you just did, in the language set in config.json>"`
+Set block_until_ms to 125000. Exit 0: stdout is the user's reply — execute it and repeat (max 3 loops). Exit 1 or 2: done silently.
+
+Telegram control — when the user says any of these, run the corresponding command:
+  "telegram on"           → `python /Users/michaelto/projects/cursor-telegram-hook/setup.py on`
+  "telegram on <bot>"     → `python /Users/michaelto/projects/cursor-telegram-hook/setup.py on <bot>`
+  "telegram off"          → `python /Users/michaelto/projects/cursor-telegram-hook/setup.py off`
+  "telegram status"       → `python /Users/michaelto/projects/cursor-telegram-hook/setup.py status`
+  "telegram hebrew"       → `python /Users/michaelto/projects/cursor-telegram-hook/setup.py lang he`
+  "telegram english"      → `python /Users/michaelto/projects/cursor-telegram-hook/setup.py lang en`
+Confirm the result to the user after running.

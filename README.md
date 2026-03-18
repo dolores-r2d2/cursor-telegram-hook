@@ -39,38 +39,41 @@ uv run python run.py
 
 Open **http://localhost:8080** to manage bots, assign them to projects, detect chat IDs, and send test messages.
 
-### Step 3 — Install the Cursor rule
+### Step 3 — Install the Cursor rule (global — recommended)
 
-Copy (or symlink) the rule file into the target project:
+This installs the rule globally so it fires in **every** Cursor project, with no per-project setup:
+
+```bash
+cd <PLUGIN_DIR>
+python install_cursor_global.py install
+```
+
+Then **restart Cursor**. The rule is now active everywhere.
+
+Verify: `python install_cursor_global.py status`
+Remove: `python install_cursor_global.py uninstall`
+
+> This writes to Cursor's User-level "Rules for AI" (`aicontext.personalContext` in Cursor's SQLite globalStorage). Paths are absolute, so the plugin works from any project directory.
+
+#### Alternative: per-project rule
+
+If you prefer a project-scoped rule instead of global:
 
 ```bash
 mkdir -p <PROJECT_DIR>/.cursor/rules
-cp <PLUGIN_DIR>/cursor-telegram-hook/cursor-rule.mdc <PROJECT_DIR>/.cursor/rules/telegram-hook.mdc
+cp <PLUGIN_DIR>/cursor-rule.mdc <PROJECT_DIR>/.cursor/rules/telegram-hook.mdc
 ```
 
-The rule content that must be present in `<PROJECT_DIR>/.cursor/rules/telegram-hook.mdc`:
+> Per-project rule uses relative paths — the plugin folder must be at the project root.
 
-```
----
-description: Telegram hook
-alwaysApply: true
----
-After responding, read cursor-telegram-hook/config.json. If enabled=false, stop.
-If enabled=true: write a 2-sentence summary of what you did (in the configured language: en=English, he=Hebrew), then run:
-`uv run cursor-telegram-hook/send_and_wait.py --config cursor-telegram-hook/config.json --summary "<your summary>"`
-Set block_until_ms to (wait_seconds+5)*1000. Exit 0: stdout=reply, execute it and loop (max max_loops). Exit 1: done. Exit 2: done.
-```
+### Step 4 — Install the Cursor skill (optional)
 
-> The rule assumes `cursor-telegram-hook/` is at the **project root**. Either place the plugin there or adjust the paths.
-
-### Step 4 — Install the Cursor skill
+The skill adds `telegram on/off/<bot-name>` as recognized natural-language commands. With the global rule installed, these commands already work without the skill — but the skill provides better discoverability.
 
 ```bash
 mkdir -p <PROJECT_DIR>/.cursor/skills/telegram-hook
-cp <PLUGIN_DIR>/cursor-telegram-hook/skill/SKILL.md <PROJECT_DIR>/.cursor/skills/telegram-hook/SKILL.md
+cp <PLUGIN_DIR>/skill/SKILL.md <PROJECT_DIR>/.cursor/skills/telegram-hook/SKILL.md
 ```
-
-This adds the `telegram on`, `telegram off`, `telegram on <bot-name>` natural-language commands to Cursor.
 
 ### Step 5 — Install the Claude Code stop hook
 
@@ -104,7 +107,7 @@ Restart Claude Code after installing.
 
 ## Activating / Deactivating
 
-### In Cursor (natural language or commands)
+Once the global rule is installed and Cursor is restarted, say any of these in **any Cursor chat**:
 
 ```
 telegram on                    # enable using the current/fallback bot
@@ -115,18 +118,18 @@ telegram hebrew                # switch summary language to Hebrew
 telegram english               # switch summary language to English
 ```
 
-Slash command equivalents: `/telegram_on`, `/telegram_on <bot-name>`, `/telegram_off`, `/telegram_status`, `/telegram_lang_he`, `/telegram_lang_en`
+The agent runs the corresponding `setup.py` command and confirms the result. Changes take effect on the next response — no restart needed.
 
-### In Claude Code
+### From the terminal (any time)
 
 ```bash
-python cursor-telegram-hook/setup.py on               # enable
-python cursor-telegram-hook/setup.py on <bot-name>    # enable with specific bot
-python cursor-telegram-hook/setup.py off              # disable
-python cursor-telegram-hook/setup.py status           # show settings
+python /path/to/cursor-telegram-hook/setup.py on               # enable
+python /path/to/cursor-telegram-hook/setup.py on <bot-name>    # enable with specific bot
+python /path/to/cursor-telegram-hook/setup.py off              # disable
+python /path/to/cursor-telegram-hook/setup.py lang he          # Hebrew
+python /path/to/cursor-telegram-hook/setup.py lang en          # English
+python /path/to/cursor-telegram-hook/setup.py status           # show settings
 ```
-
-The stop hook reads `config.json` on every response. Toggling `enabled` takes effect immediately — no restart needed.
 
 ---
 
@@ -184,13 +187,15 @@ python setup.py on <bot-name>          # from Cursor via skill
 cursor-telegram-hook/
   bots.json                  # bot pool registry
   config.json                # global settings
-  send_and_wait.py           # sends summary + polls for reply (used by claude-hook.py and Cursor rule)
+  send_and_wait.py           # sends summary + polls for reply (self-locating config by default)
   claude-hook.py             # Claude Code stop hook script
   install_claude_code.py     # adds/removes stop hook from ~/.claude/settings.json
-  cursor-rule.mdc            # source for Cursor rule (copy to .cursor/rules/)
-  setup.py                   # interactive wizard + CLI (on/off/toggle/status)
+  install_cursor_global.py   # installs/removes global Cursor rule (all projects)
+  cursor-rule.mdc            # per-project Cursor rule source (relative paths)
+  cursor-rule-global.mdc     # global Cursor rule source (absolute paths, for reference)
+  setup.py                   # interactive wizard + CLI (on/off/toggle/status/lang)
   skill/
-    SKILL.md                 # source for Cursor skill (copy to .cursor/skills/telegram-hook/)
+    SKILL.md                 # Cursor skill source (copy to .cursor/skills/telegram-hook/)
   telegram_mcp/
     server.py                # MCP server (notify, ask, get_status tools)
     bot_client.py            # Telegram Bot API wrapper
@@ -208,7 +213,8 @@ cursor-telegram-hook/
 | Component | Token cost | Trigger |
 |---|---|---|
 | Claude Code stop hook (`claude-hook.py`) | **0** | Automatic after every response |
-| Cursor rule (`telegram-hook.mdc`) | ~60 always-on | Agent reads rule before responding |
+| Cursor global rule (User Rules) | ~60 always-on | Agent reads rule in every chat |
+| Cursor per-project rule (`.cursor/rules/`) | ~60 always-on | Agent reads rule in that project |
 | MCP tools (`server.py`) | ~50 per call | Claude Code calls explicitly mid-task |
 
 ---
@@ -225,4 +231,6 @@ cursor-telegram-hook/
 
 **Claude Code hook not firing** — Run `python install_claude_code.py status` to verify. Restart Claude Code after installing.
 
-**Cursor rule not triggering** — Check that `cursor-telegram-hook/config.json` exists relative to the project root and that `alwaysApply: true` is set in the rule frontmatter.
+**Global Cursor rule not triggering** — Run `python install_cursor_global.py status` to verify. Restart Cursor after installing. The rule fires in all new chats after restart.
+
+**Per-project Cursor rule not triggering** — Check that `cursor-rule.mdc` was copied to `.cursor/rules/telegram-hook.mdc` in the project root and has `alwaysApply: true` in its frontmatter.

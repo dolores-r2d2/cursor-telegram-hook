@@ -11,18 +11,32 @@ description: >-
 
 # Telegram Hook Control
 
-Config: `cursor-telegram-hook/config.json` (relative to project root).
+Plugin: `/Users/michaelto/projects/cursor-telegram-hook/`
+Config: `config.json` in that directory (managed by `setup.py`).
 
 ## Commands
 
-**Enable** (`telegram on`, `/telegram_on`): run `python cursor-telegram-hook/setup.py on`. Confirm: "Telegram hook is ON."
+**Enable** (`telegram on`, `/telegram_on`):
+Run `python /Users/michaelto/projects/cursor-telegram-hook/setup.py on`
+Confirm: "Telegram hook is ON."
 
-**Enable with bot** (`telegram on <bot-name>`, `/telegram_on <bot-name>`): run `python cursor-telegram-hook/setup.py on <bot-name>`. This enables the hook AND assigns the named bot to the current project directory. Confirm: "Telegram hook is ON using bot <bot-name>."
+**Enable with bot** (`telegram on <bot-name>`, `/telegram_on <bot-name>`):
+Run `python /Users/michaelto/projects/cursor-telegram-hook/setup.py on <bot-name>`
+This enables the hook AND assigns the named bot to the current project directory.
+Confirm: "Telegram hook is ON using bot <bot-name>."
 
-**Disable** (`telegram off`, `/telegram_off`): run `python cursor-telegram-hook/setup.py off`. Confirm: "Telegram hook is OFF."
+**Disable** (`telegram off`, `/telegram_off`):
+Run `python /Users/michaelto/projects/cursor-telegram-hook/setup.py off`
+Confirm: "Telegram hook is OFF."
 
-**Status** (`telegram status`, `/telegram_status`): read config, report enabled/language/wait_seconds/poll_interval/max_loops.
+**Status** (`telegram status`, `/telegram_status`):
+Run `python /Users/michaelto/projects/cursor-telegram-hook/setup.py status`
+Report the enabled/language/wait_seconds/poll_interval/max_loops values.
 
-**Hebrew** (`telegram hebrew`, `/telegram_lang_he`): set `"language": "he"` in config. Confirm.
+**Hebrew** (`telegram hebrew`, `/telegram_lang_he`):
+Run `python /Users/michaelto/projects/cursor-telegram-hook/setup.py lang he`
+Confirm: "Telegram summaries will be sent in Hebrew."
 
-**English** (`telegram english`, `/telegram_lang_en`): set `"language": "en"` in config. Confirm.
+**English** (`telegram english`, `/telegram_lang_en`):
+Run `python /Users/michaelto/projects/cursor-telegram-hook/setup.py lang en`
+Confirm: "Telegram summaries will be sent in English."
