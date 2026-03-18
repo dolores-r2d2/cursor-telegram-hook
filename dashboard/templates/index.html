@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telegram Hook Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            tg: { blue: '#0088cc', dark: '#17212b', mid: '#242f3d', light: '#2b5278' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .token-badge { font-family: 'Courier New', monospace; font-size: 12px; }
+    .fade-in { animation: fadeIn .2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .toast { animation: slideIn .2s ease; }
+    @keyframes slideIn { from { transform: translateX(120%); } to { transform: translateX(0); } }
+    details summary { cursor: pointer; list-style: none; }
+    details summary::-webkit-details-marker { display: none; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen">
+
+<!-- Header -->
+<header class="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-sm">
+  <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <span class="text-2xl">🤖</span>
+      <div>
+        <h1 class="text-lg font-bold leading-tight">Telegram Hook</h1>
+        <p class="text-xs text-gray-500">Bot Pool Dashboard</p>
+      </div>
+    </div>
+    <div id="global-status" class="flex items-center gap-2 text-sm text-gray-500">
+      <span id="status-dot" class="w-2 h-2 rounded-full bg-gray-300"></span>
+      <span id="status-text">Loading…</span>
+    </div>
+  </div>
+</header>
+
+<!-- Tab nav -->
+<div class="bg-white border-b border-gray-200">
+  <div class="max-w-5xl mx-auto px-6">
+    <nav class="flex gap-1">
+      <button onclick="showTab('bots')" id="tab-bots"
+        class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-blue-500 text-blue-600 transition-colors">
+        🤖 Bot Pool
+      </button>
+      <button onclick="showTab('settings')" id="tab-settings"
+        class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 transition-colors">
+        ⚙️ Settings
+      </button>
+      <button onclick="showTab('guide')" id="tab-guide"
+        class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 transition-colors">
+        📋 Setup Guide
+      </button>
+    </nav>
+  </div>
+</div>
+
+<main class="max-w-5xl mx-auto px-6 py-8">
+
+  <!-- ── BOT POOL TAB ── -->
+  <div id="tab-bots-content" class="tab-content space-y-6">
+
+    <!-- Add bot card -->
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+      <h2 class="text-base font-semibold mb-4 flex items-center gap-2">
+        <span>➕</span> Add a Bot
+      </h2>
+      <div class="flex gap-3">
+        <input id="new-token" type="text"
+          placeholder="Paste bot token from @BotFather (e.g. 123456:ABCdef...)"
+          class="flex-1 border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono" />
+        <button onclick="addBot()"
+          class="px-5 py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap">
+          Add Bot
+        </button>
+      </div>
+      <p class="text-xs text-gray-400 mt-2">
+        Get a token from @BotFather using <code class="bg-gray-100 px-1 rounded">/newbot</code>
+      </p>
+    </div>
+
+    <!-- Bot list -->
+    <div id="bots-list" class="space-y-3"></div>
+  </div>
+
+  <!-- ── SETTINGS TAB ── -->
+  <div id="tab-settings-content" class="tab-content hidden">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+      <h2 class="text-base font-semibold mb-6 flex items-center gap-2">⚙️ Global Settings</h2>
+      <div class="grid grid-cols-2 gap-5 mb-5">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1.5">Wait Seconds (ask timeout)</label>
+          <input id="cfg-wait" type="number" min="10" max="600"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1.5">Poll Interval (seconds)</label>
+          <input id="cfg-poll" type="number" min="5" max="60"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1.5">Max Reply Loops</label>
+          <input id="cfg-loops" type="number" min="1" max="10"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1.5">Summary Language</label>
+          <select id="cfg-lang" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="en">English</option>
+            <option value="he">Hebrew (עברית)</option>
+          </select>
+        </div>
+      </div>
+      <div class="mb-6">
+        <label class="block text-xs font-medium text-gray-600 mb-1.5">Stop Words (comma-separated)</label>
+        <input id="cfg-stop-words" type="text" placeholder="stop, exit, quit, עצור"
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <p class="text-xs text-gray-400 mt-1">When a reply matches a stop word, Claude stops the loop.</p>
+      </div>
+      <div class="flex gap-3">
+        <button onclick="saveConfig()"
+          class="px-5 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition-colors">
+          Save Settings
+        </button>
+        <button onclick="loadConfig()"
+          class="px-4 py-2 border border-gray-300 text-gray-600 text-sm rounded-lg hover:bg-gray-50 transition-colors">
+          Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SETUP GUIDE TAB ── -->
+  <div id="tab-guide-content" class="tab-content hidden space-y-4">
+
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+      <h3 class="font-semibold mb-3 flex items-center gap-2">
+        <span class="w-7 h-7 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-sm font-bold">1</span>
+        Create a bot via @BotFather
+      </h3>
+      <ol class="list-decimal list-inside text-sm text-gray-600 space-y-1.5 ml-9">
+        <li>Open Telegram and search for <code class="bg-gray-100 px-1.5 py-0.5 rounded text-xs">@BotFather</code></li>
+        <li>Send <code class="bg-gray-100 px-1.5 py-0.5 rounded text-xs">/newbot</code> and follow the prompts</li>
+        <li>Copy the token you receive</li>
+        <li>Paste it in the <strong>Bot Pool</strong> tab above</li>
+      </ol>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+      <h3 class="font-semibold mb-3 flex items-center gap-2">
+        <span class="w-7 h-7 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-sm font-bold">2</span>
+        Connect your Telegram chat
+      </h3>
+      <ol class="list-decimal list-inside text-sm text-gray-600 space-y-1.5 ml-9">
+        <li>Open Telegram and search for your bot by username</li>
+        <li>Send <code class="bg-gray-100 px-1.5 py-0.5 rounded text-xs">/start</code> to it</li>
+        <li>Return here and click <strong>Detect Chat ID</strong> on the bot card</li>
+        <li>Send a <strong>Test</strong> message to confirm it works</li>
+      </ol>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+      <h3 class="font-semibold mb-3 flex items-center gap-2">
+        <span class="w-7 h-7 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-sm font-bold">3</span>
+        Assign bot to a project
+      </h3>
+      <ol class="list-decimal list-inside text-sm text-gray-600 space-y-1.5 ml-9">
+        <li>Click <strong>Edit</strong> on a bot card</li>
+        <li>Enter the absolute path to your project directory</li>
+        <li>That bot will be used automatically for that project</li>
+        <li>Bots without an assigned project are the global fallback</li>
+      </ol>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+      <h3 class="font-semibold mb-3">Install hooks</h3>
+      <pre class="bg-gray-50 border border-gray-200 rounded-lg p-4 text-xs text-gray-700 overflow-x-auto"># Claude Code — stop hook (fires after every response, 0 token cost)
+python cursor-telegram-hook/install_claude_code.py install
+
+# MCP tools — notify / ask / get_status callable mid-task
+python cursor-telegram-hook/telegram_mcp/install.py install</pre>
+    </div>
+
+  </div>
+
+</main>
+
+<!-- Edit Bot Modal -->
+<div id="edit-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+  <div class="bg-white rounded-2xl shadow-2xl p-7 w-full max-w-md mx-4 fade-in">
+    <h3 class="text-lg font-bold mb-5">✏️ Edit Bot</h3>
+    <input type="hidden" id="edit-id" />
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1.5">Name</label>
+        <input id="edit-name" type="text"
+          class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1.5">Assigned Project Path</label>
+        <input id="edit-project" type="text" placeholder="/Users/me/projects/myapp  (empty = global fallback)"
+          class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1.5">Chat ID</label>
+        <input id="edit-chat-id" type="number" placeholder="Auto-detected after /start"
+          class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+    </div>
+    <div class="flex gap-3 mt-6 justify-end">
+      <button onclick="closeModal()"
+        class="px-4 py-2 border border-gray-300 text-gray-600 text-sm rounded-lg hover:bg-gray-50">Cancel</button>
+      <button onclick="saveEdit()"
+        class="px-5 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toasts" class="fixed bottom-5 right-5 flex flex-col gap-2 z-50"></div>
+
+<script>
+  let bots = [];
+
+  async function init() {
+    await Promise.all([loadBots(), loadConfig()]);
+  }
+
+  // ── Tabs ─────────────────────────────────────────────────────────────────
+
+  function showTab(name) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.remove('border-blue-500', 'text-blue-600');
+      btn.classList.add('border-transparent', 'text-gray-500');
+    });
+    document.getElementById('tab-' + name + '-content').classList.remove('hidden');
+    const btn = document.getElementById('tab-' + name);
+    btn.classList.add('border-blue-500', 'text-blue-600');
+    btn.classList.remove('border-transparent', 'text-gray-500');
+  }
+
+  // ── Bots ─────────────────────────────────────────────────────────────────
+
+  async function loadBots() {
+    const res = await fetch('/api/bots');
+    bots = await res.json();
+    renderBots();
+    updateStatus();
+  }
+
+  function renderBots() {
+    const el = document.getElementById('bots-list');
+    if (!bots.length) {
+      el.innerHTML = `
+        <div class="text-center py-16 text-gray-400 bg-white rounded-xl border border-dashed border-gray-300">
+          <div class="text-5xl mb-3">🤖</div>
+          <p class="font-medium text-gray-500">No bots yet</p>
+          <p class="text-sm mt-1">Add your first bot using the form above.</p>
+        </div>`;
+      return;
+    }
+
+    el.innerHTML = bots.map(bot => {
+      const connected = !!bot.chat_id;
+      const project = bot.assigned_project;
+      const shortProj = project ? (project.split('/').slice(-2).join('/') || project) : null;
+      const lastUsed = bot.last_used ? timeAgo(bot.last_used) : null;
+
+      return `
+      <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex items-center gap-4 fade-in hover:border-blue-200 transition-colors">
+        <div class="w-11 h-11 rounded-full flex items-center justify-center text-xl flex-shrink-0
+          ${bot.enabled ? 'bg-blue-100' : 'bg-gray-100'}">
+          ${bot.enabled ? '🤖' : '💤'}
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-semibold text-sm">${esc(bot.name)}</span>
+            ${connected
+              ? '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">● Connected</span>'
+              : '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-700">⚠ No chat</span>'}
+            ${!bot.enabled
+              ? '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">Disabled</span>'
+              : ''}
+          </div>
+          <div class="flex items-center gap-4 mt-1.5 text-xs text-gray-400 flex-wrap">
+            <span class="font-mono">${esc(bot.token_masked)}</span>
+            ${connected ? `<span>💬 ${bot.chat_id}</span>` : ''}
+            ${shortProj ? `<span title="${esc(project)}">📁 ${esc(shortProj)}</span>` : '<span>📁 Global fallback</span>'}
+            ${lastUsed ? `<span>🕐 ${lastUsed}</span>` : ''}
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          ${!connected ? `
+            <button onclick="detectChatId('${bot.id}')"
+              class="px-3 py-1.5 text-xs border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600 font-medium">
+              Detect Chat ID
+            </button>` : ''}
+          <button onclick="testBot('${bot.id}')"
+            class="px-3 py-1.5 text-xs border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600 font-medium">
+            Test
+          </button>
+          <button onclick="openEdit('${bot.id}')"
+            class="px-3 py-1.5 text-xs border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600 font-medium">
+            Edit
+          </button>
+          <label class="relative inline-flex items-center cursor-pointer" title="${bot.enabled ? 'Disable' : 'Enable'}">
+            <input type="checkbox" class="sr-only peer" ${bot.enabled ? 'checked' : ''}
+              onchange="toggleBot('${bot.id}', this.checked)" />
+            <div class="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer
+              peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-0.5 after:left-0.5
+              after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all
+              peer-checked:after:translate-x-4"></div>
+          </label>
+          <button onclick="deleteBot('${bot.id}')"
+            class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors text-base"
+            title="Delete">🗑</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function updateStatus() {
+    const active = bots.filter(b => b.enabled && b.chat_id).length;
+    const dot = document.getElementById('status-dot');
+    const txt = document.getElementById('status-text');
+    if (active > 0) {
+      dot.className = 'w-2 h-2 rounded-full bg-green-500';
+      txt.textContent = `${active} bot${active > 1 ? 's' : ''} active`;
+    } else {
+      dot.className = 'w-2 h-2 rounded-full bg-gray-300';
+      txt.textContent = 'No active bots';
+    }
+  }
+
+  async function addBot() {
+    const token = document.getElementById('new-token').value.trim();
+    if (!token) return toast('Enter a bot token', 'error');
+    const res = await fetch('/api/bots', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({token})
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      return toast(err.detail || 'Failed to add bot', 'error');
+    }
+    document.getElementById('new-token').value = '';
+    toast('Bot added!', 'success');
+    await loadBots();
+  }
+
+  async function deleteBot(id) {
+    if (!confirm('Delete this bot?')) return;
+    await fetch(`/api/bots/${id}`, {method: 'DELETE'});
+    toast('Bot deleted', 'success');
+    await loadBots();
+  }
+
+  async function toggleBot(id, enabled) {
+    await fetch(`/api/bots/${id}`, {
+      method: 'PATCH',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({enabled})
+    });
+    await loadBots();
+  }
+
+  async function testBot(id) {
+    const res = await fetch(`/api/bots/${id}/test`, {method: 'POST'});
+    if (res.ok) {
+      toast('Test message sent! Check Telegram. ✓', 'success');
+    } else {
+      const err = await res.json();
+      toast(err.detail || 'Test failed', 'error');
+    }
+  }
+
+  async function detectChatId(id) {
+    toast('Checking for recent messages…');
+    const res = await fetch(`/api/bots/${id}/chat_id`);
+    const data = await res.json();
+    if (data.found) {
+      toast(`Chat ID detected: ${data.chat_id} ✓`, 'success');
+      await loadBots();
+    } else {
+      toast('No /start message found. Send /start to the bot on Telegram first.', 'error');
+    }
+  }
+
+  // ── Edit Modal ────────────────────────────────────────────────────────────
+
+  function openEdit(id) {
+    const bot = bots.find(b => b.id === id);
+    if (!bot) return;
+    document.getElementById('edit-id').value = id;
+    document.getElementById('edit-name').value = bot.name || '';
+    document.getElementById('edit-project').value = bot.assigned_project || '';
+    document.getElementById('edit-chat-id').value = bot.chat_id || '';
+    document.getElementById('edit-modal').classList.remove('hidden');
+  }
+
+  function closeModal() {
+    document.getElementById('edit-modal').classList.add('hidden');
+  }
+
+  async function saveEdit() {
+    const id = document.getElementById('edit-id').value;
+    const payload = {
+      name: document.getElementById('edit-name').value.trim() || undefined,
+      assigned_project: document.getElementById('edit-project').value.trim() || null,
+    };
+    const chatIdRaw = document.getElementById('edit-chat-id').value.trim();
+    if (chatIdRaw) payload.chat_id = parseInt(chatIdRaw);
+
+    const res = await fetch(`/api/bots/${id}`, {
+      method: 'PATCH',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) { toast('Saved ✓', 'success'); closeModal(); await loadBots(); }
+    else { const e = await res.json(); toast(e.detail || 'Failed', 'error'); }
+  }
+
+  document.getElementById('edit-modal').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+
+  // ── Config ────────────────────────────────────────────────────────────────
+
+  async function loadConfig() {
+    const res = await fetch('/api/config');
+    const cfg = await res.json();
+    document.getElementById('cfg-wait').value = cfg.wait_seconds ?? 120;
+    document.getElementById('cfg-poll').value = cfg.poll_interval ?? 10;
+    document.getElementById('cfg-loops').value = cfg.max_loops ?? 3;
+    document.getElementById('cfg-lang').value = cfg.language ?? 'en';
+    const sw = cfg.stop_words ?? [];
+    document.getElementById('cfg-stop-words').value = Array.isArray(sw) ? sw.join(', ') : sw;
+  }
+
+  async function saveConfig() {
+    const sw = document.getElementById('cfg-stop-words').value;
+    const res = await fetch('/api/config', {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        wait_seconds: +document.getElementById('cfg-wait').value,
+        poll_interval: +document.getElementById('cfg-poll').value,
+        max_loops: +document.getElementById('cfg-loops').value,
+        language: document.getElementById('cfg-lang').value,
+        stop_words: sw.split(',').map(s => s.trim()).filter(Boolean),
+      })
+    });
+    res.ok ? toast('Settings saved ✓', 'success') : toast('Save failed', 'error');
+  }
+
+  // ── Utils ─────────────────────────────────────────────────────────────────
+
+  function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function timeAgo(iso) {
+    const s = Math.floor((Date.now() - new Date(iso)) / 1000);
+    if (s < 60) return `${s}s ago`;
+    if (s < 3600) return `${Math.floor(s/60)}m ago`;
+    if (s < 86400) return `${Math.floor(s/3600)}h ago`;
+    return `${Math.floor(s/86400)}d ago`;
+  }
+
+  function toast(msg, type = 'info') {
+    const colors = {
+      success: 'bg-green-600',
+      error: 'bg-red-600',
+      info: 'bg-gray-700',
+    };
+    const el = document.createElement('div');
+    el.className = `toast text-white text-sm px-4 py-3 rounded-lg shadow-lg ${colors[type] || colors.info} max-w-xs`;
+    el.textContent = msg;
+    document.getElementById('toasts').appendChild(el);
+    setTimeout(() => el.remove(), 3500);
+  }
+
+  init();
+</script>
+</body>
+</html>

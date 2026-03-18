@@ -1,0 +1,9 @@
+{
+  "enabled": false,
+  "wait_seconds": 120,
+  "poll_interval": 10,
+  "max_loops": 3,
+  "language": "en",
+  "message_prefix": "🤖 Cursor:",
+  "stop_words": ["stop", "exit", "quit", "עצור", "יציאה"]
+}

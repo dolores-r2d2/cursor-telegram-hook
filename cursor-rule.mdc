@@ -1,0 +1,8 @@
+---
+description: Telegram hook
+alwaysApply: true
+---
+After responding, read cursor-telegram-hook/config.json. If enabled=false, stop.
+If enabled=true: write a 2-sentence summary of what you did (in the configured language: en=English, he=Hebrew), then run:
+`uv run cursor-telegram-hook/send_and_wait.py --config cursor-telegram-hook/config.json --summary "<your summary>"`
+Set block_until_ms to (wait_seconds+5)*1000. Exit 0: stdout=reply, execute it and loop (max max_loops). Exit 1: done. Exit 2: done.

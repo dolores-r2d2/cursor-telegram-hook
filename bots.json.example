@@ -1,0 +1,12 @@
+{
+  "bots": [
+    {
+      "id": "unique-id",
+      "name": "my-bot",
+      "token": "123456:ABC-your-bot-token-here",
+      "chat_id": "987654321",
+      "enabled": true,
+      "assigned_project": "/path/to/project-or-empty-string-for-global-fallback"
+    }
+  ]
+}
